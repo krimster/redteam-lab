@@ -1,31 +1,70 @@
+# Firewall Policy
 
-### ATTACK
-| Firewall | Interface | Rule                                    | Purpose                     |
-| -------- | --------- | --------------------------------------- | --------------------------- |
-| ATTACK   | LAN       | Temporary Internet                      | Tool updates only           |
+## Overview
 
+Each pfSense firewall enforces traffic boundaries between the lab's security zones.
+
+Routing determines where traffic can travel; firewall rules determine whether that traffic is permitted.
+
+---
+
+# ATTACK-pfSense
+
+## LAN
+
+| Action | Source | Destination | Purpose |
+|--------|--------|-------------|---------|
+| Allow | ATTACK LAN | Any | Internet access and access to lab networks via static routes |
+
+## TRANSIT
+
+| Action | Source | Destination | Purpose |
+|--------|--------|-------------|---------|
+| Allow | ATTACK LAN | ECOIN LAN | Permit access to the ECOIN environment |
+
+---
 
 # ECOIN-pfSense
 
-### Rules
+## LAN
 
-| Firewall | Interface | Rule                                    | Purpose                     |
-| -------- | --------- | --------------------------------------- | --------------------------- |
-| ECOIN    | LAN       | Anti-lockout                            | Default Anti-lockout        |
-| ECOIN    | LAN       | Allow RFC1918                           | Internal communication      |
-| ECOIN    | LAN       | Temporary Internet                      | Lab updates only            |
+| Action | Source | Destination | Purpose |
+|--------|--------|-------------|---------|
+| Anti-lockout | LAN | Firewall | pfSense management |
+| Allow | ECOIN LAN | Any | Standard outbound traffic |
 
-### Routing
-| Firewall | Interface    | Destination        | Gateway         | Purpose                     |
-| -------- | -------------| ------------------ | ----------------|------------------------------
-| ECOIN    | Static Route | 172.16.202.0/24    | 172.16.202.0/24 | Allow ECOIN access via WAN  |
+## TRANSIT
 
+| Action | Source | Destination | Purpose |
+|--------|--------|-------------|---------|
+| Allow | ATTACK LAN | ECOIN LAN | Allow the ATTACK network into ECOIN |
+| Allow | ECOIN LAN | ATTACK LAN | Return traffic |
 
+---
 
 # ECORP-pfSense
 
-| Firewall | Interface | Rule                                    | Purpose                     |
-| -------- | --------- | --------------------------------------- | --------------------------- |
-| ECORP    | WAN       | Allow 172.16.201.0/24 → 172.16.202.0/24 | Permit ECOIN to reach ECORP |
+## WAN
 
+| Action | Source | Destination | Purpose |
+|--------|--------|-------------|---------|
+| Allow | ECOIN LAN | ECORP LAN | Allow child domain to communicate with parent domain |
 
+## LAN
+
+| Action | Source | Destination | Purpose |
+|--------|--------|-------------|---------|
+| Allow | ECORP LAN | Any | Standard outbound traffic |
+
+---
+
+## Design Notes
+
+The lab intentionally follows a layered design:
+
+- Routing determines the available paths between networks.
+- Firewall rules explicitly permit required traffic.
+- Each security zone remains isolated by default.
+- Inter-zone communication is granted only where required for Active Directory or management tasks.
+
+This closely resembles enterprise network segmentation, where routing and firewall policy are managed independently.
